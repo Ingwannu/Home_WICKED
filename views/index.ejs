@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= title %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="header">
+    <div class="logo">
+      <img src="/logo.png" alt="WICKED" height="32" />
+    </div>
+    <nav class="nav">
+      <a class="btn" href="/">홈</a>
+      <a class="btn" href="/discord-bot">디스코드 봇</a>
+      <a class="btn" href="/outsourcing">개발 외주</a>
+      <a class="btn" href="/hosting">호스팅</a>
+    </nav>
+    <div class="profile">
+      <% if (!user) { %>
+        <button class="btn" onclick="openAuthModal('login')">로그인</button>
+        <button class="btn" onclick="openAuthModal('register')">회원가입</button>
+      <% } else { %>
+        <a class="btn" href="/profile">프로필</a>
+        <% if (user.role === 'OWNER' || user.role === 'ADMIN') { %>
+          <a class="btn" href="/admin-panel">관리자 패널</a>
+        <% } %>
+        <button class="btn secondary" onclick="logout()">로그아웃</button>
+      <% } %>
+    </div>
+    <button class="hamburger" onclick="toggleMenu()">☰</button>
+  </header>
+
+  <main class="hero">
+    <div class="glass-card">
+      <h1>WICKED</h1>
+      <p>디스코드 봇 · 소프트웨어 외주 팀</p>
+      <div class="cta">
+        <a class="btn primary" href="/discord-bot">Discord Bot</a>
+        <a class="btn outline" href="/outsourcing">외주 문의</a>
+        <a class="btn outline" href="/hosting">호스팅 보기</a>
+      </div>
+    </div>
+  </main>
+
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="tabs">
+        <button class="tab" id="tab-login" onclick="switchTab('login')">로그인</button>
+        <button class="tab" id="tab-register" onclick="switchTab('register')">회원가입</button>
+      </div>
+      <div id="view-login" class="tab-view">
+        <form onsubmit="return doLogin(event)">
+          <input name="identifier" placeholder="이메일 또는 아이디" required />
+          <input name="password" type="password" placeholder="비밀번호(6자 이상)" minlength="6" required />
+          <button class="btn primary" type="submit">로그인</button>
+        </form>
+      </div>
+      <div id="view-register" class="tab-view hidden">
+        <form onsubmit="return doRegister(event)">
+          <input name="email" type="email" placeholder="이메일" required />
+          <input name="username" placeholder="아이디(유니크)" required />
+          <input name="password" type="password" minlength="6" placeholder="비밀번호(6자 이상)" required />
+          <input name="phone" placeholder="전화번호" />
+          <button class="btn primary" type="submit">회원가입</button>
+        </form>
+      </div>
+      <button class="btn secondary" onclick="closeAuthModal()">닫기</button>
+    </div>
+  </div>
+
+  <script src="/public/main.js"></script>
+</body>
+</html>

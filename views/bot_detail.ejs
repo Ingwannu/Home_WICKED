@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= bot.name %> - WICKED</title>
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="logo"><a href="/"><img src="/logo.png" height="28"/></a></div>
+    <nav class="nav">
+      <a class="btn" href="/">홈</a>
+      <a class="btn" href="/discord-bot">디스코드 봇</a>
+      <a class="btn" href="/outsourcing">개발 외주</a>
+      <a class="btn" href="/hosting">호스팅</a>
+    </nav>
+  </header>
+  <main class="container">
+    <div class="glass-card">
+      <h1><%= bot.name %></h1>
+      <% if (bot.imageUrl) { %>
+        <img src="<%= bot.imageUrl %>" alt="<%= bot.name %>" style="max-width:240px;border-radius:14px"/>
+      <% } %>
+      <% if (bot.inviteUrl) { %>
+        <p><a class="btn primary" href="<%= bot.inviteUrl %>" target="_blank" rel="noopener">디스코드 초대</a></p>
+      <% } %>
+      <div class="prose"><%- html %></div>
+    </div>
+  </main>
+</body>
+</html>
