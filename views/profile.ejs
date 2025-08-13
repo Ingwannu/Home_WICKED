@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>프로필 - WICKED</title>
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="logo"><a href="/"><img src="/logo.png" height="28"/></a></div>
+    <nav class="nav">
+      <a class="btn" href="/">홈</a>
+      <a class="btn" href="/discord-bot">디스코드 봇</a>
+      <a class="btn" href="/outsourcing">개발 외주</a>
+      <a class="btn" href="/hosting">호스팅</a>
+    </nav>
+  </header>
+  <main class="container">
+    <div class="glass-card">
+      <h2>프로필</h2>
+      <div class="grid-2">
+        <div>
+          <p><strong>아이디</strong>: <%= user.username %></p>
+          <p><strong>이메일</strong>: <%= user.email %></p>
+          <p><strong>전화번호</strong>: <%= user.phone || '-' %></p>
+          <p><strong>계정 타입</strong>: <%= user.role %></p>
+          <p><strong>상태</strong>: <%= user.status %></p>
+          <p><strong>생성일</strong>: <%= new Date(user.createdAt).toLocaleString() %></p>
+          <p><strong>마지막 로그인</strong>: <%= user.lastLogin ? new Date(user.lastLogin).toLocaleString() : '-' %></p>
+        </div>
+        <div>
+          <h3>비밀번호 변경</h3>
+          <form onsubmit="return changePassword(event)">
+            <input name="currentPassword" type="password" placeholder="현재 비밀번호" required />
+            <input name="newPassword" type="password" placeholder="새 비밀번호(6자 이상)" minlength="6" required />
+            <button class="btn primary" type="submit">변경</button>
+          </form>
+          <h3>전화번호 수정</h3>
+          <form onsubmit="return updatePhone(event)">
+            <input name="phone" placeholder="전화번호" value="<%= user.phone || '' %>" />
+            <button class="btn" type="submit">저장</button>
+          </form>
+        </div>
+      </div>
+      <button class="btn secondary" onclick="logout()">로그아웃</button>
+    </div>
+  </main>
+  <script src="/public/main.js"></script>
+</body>
+</html>

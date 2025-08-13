@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>관리자 패널 - WICKED</title>
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="logo"><a href="/"><img src="/logo.png" height="28"/></a></div>
+    <nav class="nav">
+      <a class="btn" href="/">홈</a>
+      <a class="btn" href="/discord-bot">디스코드 봇</a>
+      <a class="btn" href="/outsourcing">개발 외주</a>
+      <a class="btn" href="/hosting">호스팅</a>
+    </nav>
+  </header>
+  <main class="container">
+    <div class="glass-card">
+      <h2>관리자 패널</h2>
+      <div class="grid-2">
+        <section>
+          <h3>대시보드</h3>
+          <pre id="dashboard"></pre>
+          <button class="btn" onclick="loadDashboard()">새로고침</button>
+        </section>
+        <section>
+          <h3>유저 검색</h3>
+          <input id="q" placeholder="아이디/이메일/전화" />
+          <select id="role"><option value="">모두</option><option>FREE</option><option>PRO</option><option>ULTRA</option><option>ADMIN</option><option>OWNER</option></select>
+          <select id="status"><option value="">모두</option><option>ACTIVE</option><option>SUSPENDED</option><option>DELETED</option></select>
+          <button class="btn" onclick="searchUsers()">검색</button>
+          <div id="users"></div>
+        </section>
+      </div>
+      <hr/>
+      <section>
+        <h3>디스코드 봇 관리</h3>
+        <form onsubmit="return createBot(event)">
+          <input name="name" placeholder="이름" required />
+          <input name="slug" placeholder="슬러그" required />
+          <input name="summary" placeholder="요약(150자)" maxlength="150" required />
+          <input name="inviteUrl" placeholder="초대 링크" />
+          <input name="imageUrl" placeholder="이미지 URL 또는 업로드 후 URL" />
+          <div class="grid-2">
+            <textarea id="bot-md" placeholder="마크다운 내용" rows="8"></textarea>
+            <div id="bot-preview" class="glass-card" style="max-height:200px;overflow:auto"></div>
+          </div>
+          <button class="btn primary" type="submit">등록</button>
+        </form>
+        <div id="bots"></div>
+      </section>
+      <hr/>
+      <section>
+        <h3>호스팅 관리</h3>
+        <form onsubmit="return createCategory(event)">
+          <input name="name" placeholder="카테고리명" required />
+          <input name="slug" placeholder="슬러그" required />
+          <input name="description" placeholder="설명" />
+          <button class="btn" type="submit">카테고리 추가</button>
+        </form>
+        <div id="categories"></div>
+        <h4>상품 추가</h4>
+        <form onsubmit="return createProduct(event)">
+          <input name="categoryId" placeholder="카테고리 ID" required />
+          <input name="name" placeholder="상품명" required />
+          <input name="priceWon" type="number" placeholder="가격(원)" required />
+          <input name="imageUrl" placeholder="이미지 URL" />
+          <select name="status"><option>ONSALE</option><option>SOLDOUT</option><option>HIDDEN</option></select>
+          <div class="grid-2">
+            <textarea id="prod-md" placeholder="마크다운 설명" rows="6"></textarea>
+            <div id="prod-preview" class="glass-card" style="max-height:200px;overflow:auto"></div>
+          </div>
+          <button class="btn" type="submit">상품 추가</button>
+        </form>
+        <div id="products"></div>
+      </section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const el = (tag, attrs={}, children=[]) => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k,v])=> e.setAttribute(k,v)); children.forEach(c=> e.appendChild(typeof c==='string'?document.createTextNode(c):c)); return e; };
+
+    async function loadDashboard(){
+      const r = await fetch('/api/admin/dashboard'); const j = await r.json(); $('#dashboard').textContent = JSON.stringify(j,null,2);
+    }
+    async function searchUsers(){
+      const q = $('#q').value, role = $('#role').value, status = $('#status').value;
+      const r = await fetch(`/api/admin/users?q=${encodeURIComponent(q)}&role=${role}&status=${status}`);
+      const j = await r.json(); const box = $('#users'); box.innerHTML='';
+      j.items.forEach(u=>{
+        const row = el('div',{},[
+          el('span',{},[`${u.username} (${u.email}) [${u.role}/${u.status}]`]),
+          el('button',{class:'btn', onclick:()=>updateStatus(u.id,'ACTIVE')},['활성']),
+          el('button',{class:'btn', onclick:()=>updateStatus(u.id,'SUSPENDED')},['정지']),
+          el('button',{class:'btn', onclick:()=>updateRole(u.id,'FREE')},['FREE']),
+          el('button',{class:'btn', onclick:()=>updateRole(u.id,'PRO')},['PRO']),
+          el('button',{class:'btn', onclick:()=>updateRole(u.id,'ULTRA')},['ULTRA']),
+          el('button',{class:'btn', onclick:()=>forceLogout(u.id)},['강제로그아웃'])
+        ]);
+        box.appendChild(row);
+      });
+    }
+    async function updateStatus(id,status){ await fetch(`/api/admin/users/${id}/status`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})}); searchUsers(); }
+    async function updateRole(id,role){ await fetch(`/api/admin/users/${id}/role`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})}); searchUsers(); }
+    async function forceLogout(id){ await fetch(`/api/admin/users/${id}/logout`,{method:'POST'}); alert('강제 로그아웃'); }
+
+    // bots
+    $('#bot-md')?.addEventListener('input', e=> $('#bot-preview').innerHTML = marked.parse(e.target.value||''));
+    async function loadBots(){ const r=await fetch('/api/admin/bots'); const bots=await r.json(); const box=$('#bots'); box.innerHTML=''; bots.forEach(b=>{ const row=el('div',{},[ `${b.name} / ${b.slug} `, el('a',{class:'btn',href:`/bots/${b.slug}`},['보기']), el('button',{class:'btn', onclick:()=>delBot(b.id)},['삭제']) ]); box.appendChild(row); }); }
+    async function createBot(e){ e.preventDefault(); const f=e.target; const body={ name:f.name.value, slug:f.slug.value, summary:f.summary.value, inviteUrl:f.inviteUrl.value, imageUrl:f.imageUrl.value, contentMd: $('#bot-md').value }; const r=await fetch('/api/admin/bots',{method:'POST',headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); if(r.ok){ f.reset(); $('#bot-preview').innerHTML=''; loadBots(); } return false; }
+    async function delBot(id){ await fetch(`/api/admin/bots/${id}`,{method:'DELETE'}); loadBots(); }
+
+    // hosting
+    $('#prod-md')?.addEventListener('input', e=> $('#prod-preview').innerHTML = marked.parse(e.target.value||''));
+    async function loadCategories(){ const r=await fetch('/api/admin/hosting/categories'); const cats=await r.json(); const box=$('#categories'); box.innerHTML=''; cats.forEach(c=>{ box.appendChild(el('div',{},[`${c.name} (${c.slug}) - ${c.products.length}개`])) }); }
+    async function loadProducts(){ const r=await fetch('/api/admin/hosting/products'); const ps=await r.json(); const box=$('#products'); box.innerHTML=''; ps.forEach(p=>{ box.appendChild(el('div',{},[`${p.name} - ₩${p.priceWon.toLocaleString()}`])) }); }
+    async function createCategory(e){ e.preventDefault(); const f=e.target; const body={ name:f.name.value, slug:f.slug.value, description:f.description.value }; const r=await fetch('/api/admin/hosting/categories',{method:'POST',headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); if(r.ok){ f.reset(); loadCategories(); } return false; }
+    async function createProduct(e){ e.preventDefault(); const f=e.target; const body={ categoryId:f.categoryId.value, name:f.name.value, priceWon:Number(f.priceWon.value), imageUrl:f.imageUrl.value, status:f.status.value, descriptionMd: $('#prod-md').value }; const r=await fetch('/api/admin/hosting/products',{method:'POST',headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); if(r.ok){ f.reset(); $('#prod-preview').innerHTML=''; loadProducts(); } return false; }
+
+    loadDashboard(); searchUsers(); loadBots(); loadCategories(); loadProducts();
+  </script>
+</body>
+</html>
